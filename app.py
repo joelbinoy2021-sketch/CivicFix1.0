@@ -734,17 +734,20 @@ def page_not_found(e):
 def internal_server_error(e):
     return render_template('500.html'), 500
 
+# Initialize SQLite database with seed data if not present
+init_db()
+
 # ==========================================
 # APPLICATION STARTUP
 # ==========================================
 
 if __name__ == '__main__':
-    # Initialize SQLite database with seed data if not present
-    init_db()
+    port = int(os.environ.get('PORT', 5000))
     print("=" * 60)
     print("CivicFix AI - Smart Civic Reporting Platform")
     print("AI Simulation Engine: Active (Extensible for PyTorch/YOLO)")
     print("Demo Admin:   admin@civicfix.com  / Admin@123")
     print("Demo Citizen: user@civicfix.com   / User@123")
+    print(f"Server running at: http://127.0.0.1:{port}/")
     print("=" * 60)
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=port, debug=False)
