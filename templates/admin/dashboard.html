@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - CivicFix AI Administration Panel{% endblock %}
+
+{% block content %}
+<!-- Admin Dashboard Header -->
+<div class="page-header">
+    <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+            <h1 class="page-title">CivicFix AI Administration Panel</h1>
+            <span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca;">MUNICIPAL COMMAND</span>
+        </div>
+        <p class="page-subtitle">Centralized civic dispatch, automated workload distribution, and geospatial hazard metrics.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="{{ url_for('admin_complaints') }}" class="btn btn-primary">
+            <i class="fa-solid fa-list-check"></i> Manage Complaints
+        </a>
+        <a href="{{ url_for('admin_map') }}" class="btn btn-secondary">
+            <i class="fa-solid fa-map-location-dot"></i> Hotspot Map
+        </a>
+    </div>
+</div>
+
+<!-- 5 Statistics Cards -->
+<div class="grid-4" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 2rem;">
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Reports</div>
+            <div class="stat-value">{{ total }}</div>
+        </div>
+        <div class="stat-icon blue"><i class="fa-solid fa-clipboard-list"></i></div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Pending / Triage</div>
+            <div class="stat-value" style="color: var(--neutral-700);">{{ pending }}</div>
+        </div>
+        <div class="stat-icon slate"><i class="fa-solid fa-hourglass-start"></i></div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">In Progress</div>
+            <div class="stat-value" style="color: var(--warning);">{{ in_progress }}</div>
+        </div>
+        <div class="stat-icon orange"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" style="color: var(--resolved);">{{ resolved }}</div>
+        </div>
+        <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Critical Issues</div>
+            <div class="stat-value" style="color: var(--critical);">{{ critical }}</div>
+        </div>
+        <div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    </div>
+</div>
+
+<!-- Section 21: Chart.js Analytics Visualizations -->
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <!-- Chart 1: Issues by Category -->
+    <div class="card">
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem;">
+            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> Issues by Category
+        </h3>
+        <div style="height: 280px; position: relative;">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Chart 2: Issues by Status -->
+    <div class="card">
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem;">
+            <i class="fa-solid fa-chart-simple" style="color: var(--warning);"></i> Issues by Status
+        </h3>
+        <div style="height: 280px; position: relative;">
+            <canvas id="statusChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-3" style="margin-bottom: 2.5rem;">
+    <!-- Chart 3: Issues by Department -->
+    <div class="card">
+        <h3 style="font-size: 1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem;">
+            <i class="fa-solid fa-building-columns" style="color: #0284c7;"></i> By Department
+        </h3>
+        <div style="height: 240px; position: relative;">
+            <canvas id="deptChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Chart 4: Severity Distribution -->
+    <div class="card">
+        <h3 style="font-size: 1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem;">
+            <i class="fa-solid fa-gauge-high" style="color: #dc2626;"></i> Severity Distribution
+        </h3>
+        <div style="height: 240px; position: relative;">
+            <canvas id="severityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Chart 5: Reports Over Time -->
+    <div class="card">
+        <h3 style="font-size: 1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem;">
+            <i class="fa-solid fa-arrow-trend-up" style="color: #10b981;"></i> Reports Over Time
+        </h3>
+        <div style="height: 240px; position: relative;">
+            <canvas id="timelineChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Incoming Complaints Table -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+            <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--secondary);">Recent Incoming Complaints</h2>
+            <p style="color: var(--neutral-500); font-size: 0.85rem;">Latest field reports requiring dispatch triage or verification</p>
+        </div>
+        <a href="{{ url_for('admin_complaints') }}" class="btn btn-outline-primary btn-sm">
+            View All Complaints <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Complaint ID</th>
+                    <th>Issue</th>
+                    <th>Location</th>
+                    <th>Severity</th>
+                    <th>Priority</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recent_complaints %}
+                    <tr>
+                        <td style="font-family: monospace; font-weight: 700; color: var(--neutral-900);">
+                            {{ item.complaint_id }}
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--secondary);">{{ item.category }}</div>
+                            <div style="font-size: 0.75rem; color: var(--neutral-500);">AI Conf: {{ item.ai_confidence or '93.5' }}%</div>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--neutral-600); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ item.address }}
+                        </td>
+                        <td>
+                            <span class="badge badge-priority-{{ item.severity.lower() }}">{{ item.severity }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-priority-{{ item.priority.lower() }}">{{ item.priority }}</span>
+                        </td>
+                        <td style="font-size: 0.85rem; color: var(--neutral-700);">
+                            {{ item.department }}
+                        </td>
+                        <td>
+                            {% if item.status == 'REPORTED' %}
+                                <span class="badge badge-reported">{{ item.status }}</span>
+                            {% elif item.status == 'ASSIGNED' %}
+                                <span class="badge badge-assigned">{{ item.status }}</span>
+                            {% elif item.status == 'IN PROGRESS' %}
+                                <span class="badge badge-in-progress">{{ item.status }}</span>
+                            {% elif item.status == 'RESOLVED' %}
+                                <span class="badge badge-resolved">{{ item.status }}</span>
+                            {% else %}
+                                <span class="badge badge-rejected">{{ item.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin_complaint_details', complaint_id=item.complaint_id) }}" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+                                Triage <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    fetch('/api/stats')
+        .then(res => res.json())
+        .then(data => {
+            // 1. Category Chart (Doughnut)
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.categories),
+                    datasets: [{
+                        data: Object.values(data.categories),
+                        backgroundColor: ['#2563eb', '#f59e0b', '#10b981', '#06b6d4', '#f97316', '#8b5cf6', '#64748b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+
+            // 2. Status Chart (Bar)
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.statuses),
+                    datasets: [{
+                        label: 'Complaints',
+                        data: Object.values(data.statuses),
+                        backgroundColor: ['#94a3b8', '#3b82f6', '#f59e0b', '#10b981', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+
+            // 3. Department Chart (Horizontal Bar)
+            const deptCtx = document.getElementById('deptChart').getContext('2d');
+            new Chart(deptCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.departments).map(d => d.replace(' Department', '')),
+                    datasets: [{
+                        label: 'Tickets',
+                        data: Object.values(data.departments),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+
+            // 4. Severity Distribution (Polar Area / Pie)
+            const sevCtx = document.getElementById('severityChart').getContext('2d');
+            new Chart(sevCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(data.severities),
+                    datasets: [{
+                        data: Object.values(data.severities),
+                        backgroundColor: ['#ef4444', '#f97316', '#3b82f6', '#94a3b8']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } }
+                }
+            });
+
+            // 5. Timeline (Line)
+            const timeCtx = document.getElementById('timelineChart').getContext('2d');
+            new Chart(timeCtx, {
+                type: 'line',
+                data: {
+                    labels: data.timeline.map(t => t.date.slice(5)),
+                    datasets: [{
+                        label: 'Daily Reports',
+                        data: data.timeline.map(t => t.count),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        })
+        .catch(err => console.error('Chart loading error:', err));
+});
+</script>
+{% endblock %}

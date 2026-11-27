@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Municipal Departments - CivicFix AI Administration{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-building-columns" style="color:var(--primary);"></i> Municipal Departments & Division Workloads</h1>
+        <p class="page-subtitle">Overview of routing endpoints, current active tickets, resolution counts, and SLA targets.</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-gauge"></i> Admin Dashboard
+    </a>
+</div>
+
+<div class="grid-3" style="margin-bottom: 2rem;">
+    {% for dept in departments %}
+        <div class="card card-hover" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                    <div style="background: var(--primary-light); color: var(--primary); width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                        <i class="fa-solid fa-building-user"></i>
+                    </div>
+                    <span class="badge {% if dept.active_tickets > 0 %}badge-in-progress{% else %}badge-resolved{% endif %}">
+                        {{ dept.active_tickets }} Active
+                    </span>
+                </div>
+
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.4rem;">
+                    {{ dept.name }}
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--neutral-600); margin-bottom: 1.25rem; line-height: 1.5;">
+                    {{ dept.description }}
+                </p>
+            </div>
+
+            <div style="border-top: 1px solid var(--neutral-200); padding-top: 1rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--neutral-600); margin-bottom: 0.75rem;">
+                    <span>Total Routed: <strong>{{ dept.total_tickets }}</strong></span>
+                    <span>Resolved: <strong style="color: var(--resolved);">{{ dept.resolved_tickets }}</strong></span>
+                </div>
+                <a href="{{ url_for('admin_complaints', department=dept.name) }}" class="btn btn-outline-primary btn-sm btn-block">
+                    View Department Tickets <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

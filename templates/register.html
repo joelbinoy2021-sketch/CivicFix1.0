@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Register - CivicFix AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 2rem auto;">
+    <div class="card" style="box-shadow: var(--card-hover-shadow);">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div class="brand-icon" style="margin: 0 auto 1rem; width: 48px; height: 48px; font-size: 1.4rem;">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <h1 style="font-size: 1.6rem; font-weight: 700; color: var(--secondary);">Citizen Registration</h1>
+            <p style="color: var(--neutral-500); font-size: 0.9rem; margin-top: 0.25rem;">Join your neighborhood community reporting network</p>
+        </div>
+
+        <form action="{{ url_for('register') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="name"><i class="fa-solid fa-user"></i> Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="jane@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="phone"><i class="fa-solid fa-phone"></i> Phone Number</label>
+                <input type="tel" id="phone" name="phone" class="form-control" placeholder="+1 (555) 000-0000">
+            </div>
+
+            <div class="grid-2" style="gap: 1rem; margin-bottom: 0;">
+                <div class="form-group">
+                    <label class="form-label" for="password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Min. 6 chars" required minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirm_password"><i class="fa-solid fa-shield"></i> Confirm</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 1.5rem;">
+                <i class="fa-solid fa-circle-check"></i> Complete Registration
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--neutral-600);">
+            Already have an account? <a href="{{ url_for('login') }}" style="font-weight: 600;">Sign in here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

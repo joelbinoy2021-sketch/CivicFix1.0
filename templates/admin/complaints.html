@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Complaints - CivicFix AI Administration Panel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-list-check" style="color:var(--primary);"></i> Municipal Complaint Management</h1>
+        <p class="page-subtitle">Filter, search, audit, and triage civic incidents reported by citizens.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('admin_map') }}" class="btn btn-secondary">
+            <i class="fa-solid fa-map"></i> View Map Distribution
+        </a>
+    </div>
+</div>
+
+<!-- Advanced Filter & Search Toolbar -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+    <form action="{{ url_for('admin_complaints') }}" method="GET">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: flex-end; margin-bottom: 1rem;">
+            
+            <!-- Category Filter -->
+            <div>
+                <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Category</label>
+                <select name="category" class="form-control" style="font-size: 0.85rem; padding: 0.45rem;">
+                    <option value="">All Categories</option>
+                    {% for c in categories %}
+                        <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+                <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Status</label>
+                <select name="status" class="form-control" style="font-size: 0.85rem; padding: 0.45rem;">
+                    <option value="">All Statuses</option>
+                    <option value="REPORTED" {% if filters.status == 'REPORTED' %}selected{% endif %}>Reported</option>
+                    <option value="ASSIGNED" {% if filters.status == 'ASSIGNED' %}selected{% endif %}>Assigned</option>
+                    <option value="IN PROGRESS" {% if filters.status == 'IN PROGRESS' %}selected{% endif %}>In Progress</option>
+                    <option value="RESOLVED" {% if filters.status == 'RESOLVED' %}selected{% endif %}>Resolved</option>
+                    <option value="REJECTED" {% if filters.status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+
+            <!-- Severity Filter -->
+            <div>
+                <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Severity</label>
+                <select name="severity" class="form-control" style="font-size: 0.85rem; padding: 0.45rem;">
+                    <option value="">All Severities</option>
+                    <option value="CRITICAL" {% if filters.severity == 'CRITICAL' %}selected{% endif %}>Critical</option>
+                    <option value="HIGH" {% if filters.severity == 'HIGH' %}selected{% endif %}>High</option>
+                    <option value="MEDIUM" {% if filters.severity == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                    <option value="LOW" {% if filters.severity == 'LOW' %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+
+            <!-- Priority Filter -->
+            <div>
+                <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Priority</label>
+                <select name="priority" class="form-control" style="font-size: 0.85rem; padding: 0.45rem;">
+                    <option value="">All Priorities</option>
+                    <option value="CRITICAL" {% if filters.priority == 'CRITICAL' %}selected{% endif %}>Critical</option>
+                    <option value="HIGH" {% if filters.priority == 'HIGH' %}selected{% endif %}>High</option>
+                    <option value="MEDIUM" {% if filters.priority == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                    <option value="LOW" {% if filters.priority == 'LOW' %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+
+            <!-- Department Filter -->
+            <div>
+                <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Department</label>
+                <select name="department" class="form-control" style="font-size: 0.85rem; padding: 0.45rem;">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                        <option value="{{ d }}" {% if filters.department == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <!-- Search Text -->
+            <div style="display: flex; gap: 0.5rem; flex: 1; max-width: 480px;">
+                <input type="text" name="q" class="form-control" placeholder="Search by Complaint ID, category, or address..." value="{{ filters.q or '' }}">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter"></i> Apply Filters
+                </button>
+                {% if filters.category or filters.status or filters.severity or filters.priority or filters.department or filters.q %}
+                    <a href="{{ url_for('admin_complaints') }}" class="btn btn-secondary" title="Reset all filters">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </a>
+                {% endif %}
+            </div>
+
+            <div style="font-size: 0.85rem; color: var(--neutral-500); font-weight: 600;">
+                Showing <span style="color: var(--secondary);">{{ complaints | length }}</span> matching records
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Admin Complaints Grid Table -->
+<div class="card" style="padding: 0; overflow: hidden;">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Complaint ID</th>
+                    <th>Issue</th>
+                    <th>Location</th>
+                    <th>Severity</th>
+                    <th>Priority</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if complaints %}
+                    {% for item in complaints %}
+                        <tr>
+                            <td style="font-family: monospace; font-weight: 700; color: var(--neutral-900);">
+                                <a href="{{ url_for('admin_complaint_details', complaint_id=item.complaint_id) }}">{{ item.complaint_id }}</a>
+                            </td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    {% if item.image %}
+                                        <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="thumb" style="width: 36px; height: 36px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--neutral-300);">
+                                    {% endif %}
+                                    <div>
+                                        <strong style="color: var(--secondary); font-size: 0.9rem;">{{ item.category }}</strong>
+                                        <div style="font-size: 0.75rem; color: var(--neutral-500);">AI Conf: {{ item.ai_confidence or '93.5' }}%</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-size: 0.85rem; color: var(--neutral-600); max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ item.address }}
+                            </td>
+                            <td>
+                                <span class="badge badge-priority-{{ item.severity.lower() }}">{{ item.severity }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-priority-{{ item.priority.lower() }}">{{ item.priority }}</span>
+                            </td>
+                            <td style="font-size: 0.85rem; color: var(--neutral-700); max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ item.department }}
+                            </td>
+                            <td>
+                                {% if item.status == 'REPORTED' %}
+                                    <span class="badge badge-reported">{{ item.status }}</span>
+                                {% elif item.status == 'ASSIGNED' %}
+                                    <span class="badge badge-assigned">{{ item.status }}</span>
+                                {% elif item.status == 'IN PROGRESS' %}
+                                    <span class="badge badge-in-progress">{{ item.status }}</span>
+                                {% elif item.status == 'RESOLVED' %}
+                                    <span class="badge badge-resolved">{{ item.status }}</span>
+                                {% else %}
+                                    <span class="badge badge-rejected">{{ item.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-size: 0.8rem; color: var(--neutral-500); white-space: nowrap;">
+                                {{ item.created_at | date_only }}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_complaint_details', complaint_id=item.complaint_id) }}" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+                                    Manage <i class="fa-solid fa-sliders"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 3rem 1rem; color: var(--neutral-500);">
+                            <div style="font-size: 2rem; color: var(--neutral-300); margin-bottom: 0.5rem;"><i class="fa-solid fa-filter-circle-xmark"></i></div>
+                            No complaints found matching current filters.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

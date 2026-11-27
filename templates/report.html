@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Report a Civic Issue - CivicFix AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-camera" style="color:var(--primary);"></i> Report a Civic Issue</h1>
+        <p class="page-subtitle">Upload photographic evidence and provide details. Our AI will classify the hazard and route it directly to municipal teams.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<form id="reportForm" action="{{ url_for('report_issue') }}" method="POST" enctype="multipart/form-data">
+    <div class="grid-2" style="align-items: flex-start; gap: 2rem;">
+        
+        <!-- Left Column: Photographic Evidence & AI Diagnostics -->
+        <div>
+            <!-- Image Upload Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.5rem;">
+                    1. Photographic Evidence
+                </h3>
+                <p style="color: var(--neutral-500); font-size: 0.85rem; margin-bottom: 1rem;">
+                    Capture or select a clear photo of the problem (Pothole, light, trash, leak, etc.).
+                </p>
+
+                <div class="form-group">
+                    <label for="imageInput" style="border: 2px dashed var(--primary-border); background: var(--neutral-50); border-radius: var(--radius-md); padding: 1.75rem 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;">
+                        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.25rem; color: var(--primary); margin-bottom: 0.75rem;"></i>
+                        <span style="font-weight: 700; color: var(--neutral-800); font-size: 1rem;">Click to upload or take photo</span>
+                        <span style="font-size: 0.8rem; color: var(--neutral-500); margin-top: 0.25rem;">Supported formats: JPG, PNG, WEBP (Max 16MB)</span>
+                    </label>
+                    <input type="file" id="imageInput" name="image" accept="image/*" capture="environment" style="display: none;" required>
+                </div>
+
+                <!-- Live Client-side Image Thumbnail Preview -->
+                <div style="text-align: center; margin-top: 1rem;">
+                    <img id="imagePreview" src="" alt="Evidence Preview" style="display: none; max-height: 220px; width: 100%; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--neutral-300);">
+                </div>
+            </div>
+
+            <!-- Real-time AI Analysis Card (Dynamic) -->
+            <div id="aiAnalysisContainer" class="ai-analysis-card" style="display: none;">
+                <!-- Loading State -->
+                <div id="aiLoadingState" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; text-align: center;">
+                    <div class="spinner" style="border-top-color: var(--primary); border-color: rgba(37,99,235,0.2); width: 36px; height: 36px; margin-bottom: 1rem;"></div>
+                    <div style="font-weight: 700; color: var(--primary); font-size: 1.1rem;">Analyzing image...</div>
+                    <div style="font-size: 0.85rem; color: var(--neutral-500); margin-top: 0.35rem;">Running simulated neural classifier & feature extraction...</div>
+                </div>
+
+                <!-- Results State -->
+                <div id="aiResultsState" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                        <span class="ai-pill"><i class="fa-solid fa-microchip"></i> AI Issue Detection</span>
+                        <span id="aiSeverityBadge" class="badge badge-priority-high">HIGH</span>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.25rem;">
+                        <span style="font-size: 0.9rem; color: var(--neutral-500);">Detected Issue:</span>
+                        <strong id="detectedIssue" style="font-size: 1.25rem; color: var(--secondary);">Analyzing...</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.9rem; color: var(--neutral-500);">Confidence Score:</span>
+                        <strong id="confidenceScore" style="color: var(--resolved); font-size: 1.1rem;">--%</strong>
+                    </div>
+
+                    <div class="confidence-bar-bg">
+                        <div id="confidenceBarFill" class="confidence-bar-fill" style="width: 0%;"></div>
+                    </div>
+
+                    <div style="background: #ffffff; border: 1px solid var(--neutral-200); border-radius: var(--radius-md); padding: 0.85rem; margin-top: 0.85rem;">
+                        <div style="font-size: 0.85rem; color: var(--neutral-700); margin-bottom: 0.4rem;">
+                            <strong>Recommended Department:</strong> <span id="recommendedDept" style="color: var(--primary); font-weight: 700;">Public Works Department</span>
+                        </div>
+                        <div style="font-size: 0.8rem; font-weight: 700; color: var(--neutral-500); margin-bottom: 0.25rem; text-transform: uppercase;">
+                            Detected Signatures:
+                        </div>
+                        <ul id="aiFeaturesList" style="list-style: none; font-size: 0.8rem; color: var(--neutral-600); line-height: 1.5;">
+                            <!-- Populated dynamically via JS -->
+                        </ul>
+                    </div>
+
+                    <div style="font-size: 0.75rem; color: var(--neutral-500); margin-top: 0.75rem; font-style: italic;">
+                        <i class="fa-solid fa-circle-info"></i> AI suggestions have automatically updated the form fields on the right. You can modify them before submitting.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Issue Details, GPS Map, & Submission -->
+        <div>
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary); margin-bottom: 1.25rem;">
+                    2. Complaint Details
+                </h3>
+
+                <!-- Category -->
+                <div class="form-group">
+                    <label class="form-label" for="category"><i class="fa-solid fa-tag"></i> Issue Category *</label>
+                    <select id="category" name="category" class="form-control" required>
+                        <option value="">Select Issue Category</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Description -->
+                <div class="form-group">
+                    <label class="form-label" for="description"><i class="fa-solid fa-align-left"></i> Description *</label>
+                    <textarea id="description" name="description" class="form-control" placeholder="Describe the problem, hazard level, landmarks, or road orientation..." required rows="3"></textarea>
+                </div>
+
+                <!-- Severity -->
+                <div class="form-group">
+                    <label class="form-label" for="severity"><i class="fa-solid fa-gauge"></i> Severity Level (AI Suggested / User Override)</label>
+                    <select id="severity" name="severity" class="form-control">
+                        <option value="LOW">Low - Minor nuisance, no imminent danger</option>
+                        <option value="MEDIUM" selected>Medium - Noticeable public impact, moderate concern</option>
+                        <option value="HIGH">High - Significant disruption or vehicle/pedestrian hazard</option>
+                        <option value="CRITICAL">Critical - Immediate life/property safety risk</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- GPS Location Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary);">
+                        3. GPS Incident Location
+                    </h3>
+                    <button type="button" id="btnLocateMe" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-crosshairs"></i> Use My GPS Location
+                    </button>
+                </div>
+
+                <div id="geoStatus" style="font-size: 0.85rem; margin-bottom: 0.75rem;">
+                    <span style="color: var(--neutral-500);"><i class="fa-solid fa-location-dot"></i> Drag marker or click on map to pinpoint exact location.</span>
+                </div>
+
+                <!-- Leaflet Pin Picker -->
+                <div id="locationPickerMap" class="map-mini" style="height: 220px; margin-bottom: 1rem;"></div>
+
+                <div class="grid-2" style="gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label" for="latitude"><i class="fa-solid fa-compass"></i> Latitude</label>
+                        <input type="text" id="latitude" name="latitude" class="form-control" value="40.7138" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="longitude"><i class="fa-solid fa-compass"></i> Longitude</label>
+                        <input type="text" id="longitude" name="longitude" class="form-control" value="-74.0045" readonly>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="address"><i class="fa-solid fa-map-pin"></i> Street Address / Ward Description</label>
+                    <input type="text" id="address" name="address" class="form-control" placeholder="e.g. 145 Main Road, Ward 5" value="145 Main Road, Ward 5">
+                </div>
+            </div>
+
+            <!-- Submission Button -->
+            <button type="submit" id="btnSubmitReport" class="btn btn-primary btn-lg btn-block">
+                <i class="fa-solid fa-paper-plane"></i> Submit Civic Complaint
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}

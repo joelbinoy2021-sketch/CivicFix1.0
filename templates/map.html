@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Civic Issue Map - CivicFix AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-map-location-dot" style="color:var(--primary);"></i> Civic Issue Geospatial Map</h1>
+        <p class="page-subtitle">Real-time open community view of reported civic problems and resolution statuses across city wards.</p>
+    </div>
+    {% if session.get('user_id') %}
+        <a href="{{ url_for('report_issue') }}" class="btn btn-primary">
+            <i class="fa-solid fa-camera"></i> Report an Issue
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-primary">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Report
+        </a>
+    {% endif %}
+</div>
+
+<!-- Map Filter Toolbar & Legend -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        
+        <!-- Filters -->
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            <div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; display: block; margin-bottom: 0.25rem;">Status</label>
+                <select id="filterStatus" class="form-control" style="padding: 0.4rem 0.65rem; font-size: 0.85rem; width: auto;">
+                    <option value="ALL">All Statuses</option>
+                    <option value="REPORTED">Reported</option>
+                    <option value="ASSIGNED">Assigned</option>
+                    <option value="IN PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+            </div>
+
+            <div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; display: block; margin-bottom: 0.25rem;">Category</label>
+                <select id="filterCategory" class="form-control" style="padding: 0.4rem 0.65rem; font-size: 0.85rem; width: auto;">
+                    <option value="ALL">All Categories</option>
+                    <option value="Pothole">Potholes</option>
+                    <option value="Broken Streetlight">Broken Streetlight</option>
+                    <option value="Garbage/Waste">Garbage/Waste</option>
+                    <option value="Water Leakage">Water Leakage</option>
+                    <option value="Damaged Road">Damaged Road</option>
+                    <option value="Drainage Problem">Drainage Problem</option>
+                    <option value="Broken Infrastructure">Broken Infrastructure</option>
+                </select>
+            </div>
+
+            <div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; display: block; margin-bottom: 0.25rem;">Severity</label>
+                <select id="filterSeverity" class="form-control" style="padding: 0.4rem 0.65rem; font-size: 0.85rem; width: auto;">
+                    <option value="ALL">All Severities</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </div>
+
+            <div style="align-self: flex-end;">
+                <button type="button" id="btnResetFilters" class="btn btn-secondary btn-sm" style="padding: 0.45rem 0.75rem;">
+                    <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Severity Color Legend -->
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; background: var(--neutral-100); padding: 0.5rem 0.75rem; border-radius: var(--radius-md);">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--neutral-600); text-transform: uppercase;">Legend:</div>
+            <div style="display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;">
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block;"></span> Critical
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;">
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: #f97316; display: inline-block;"></span> High
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;">
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: #eab308; display: inline-block;"></span> Medium
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;">
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: #10b981; display: inline-block;"></span> Resolved
+            </div>
+            <span id="visibleIssuesCount" class="badge badge-assigned" style="margin-left: 0.5rem;">0 issues</span>
+        </div>
+    </div>
+</div>
+
+<!-- Main Leaflet Map View -->
+<div id="civicMap" class="map-frame" style="height: 600px;"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

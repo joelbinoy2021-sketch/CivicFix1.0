@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CivicFix AI - Smart Civic Reporting Platform{% endblock %}</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Main Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+    <!-- Professional Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-city"></i>
+                </div>
+                <span>CivicFix AI</span>
+                {% if session.get('role') == 'ADMIN' %}
+                    <span class="brand-badge" style="background:#fef2f2; color:#b91c1c; border-color:#fecaca;">ADMIN</span>
+                {% endif %}
+            </a>
+
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <ul class="nav-menu" id="navMenu">
+                {% if session.get('role') == 'ADMIN' %}
+                    <!-- Admin Navigation -->
+                    <li><a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+                    <li><a href="{{ url_for('admin_complaints') }}" class="nav-link {% if request.endpoint == 'admin_complaints' %}active{% endif %}"><i class="fa-solid fa-list-check"></i> Complaints</a></li>
+                    <li><a href="{{ url_for('admin_map') }}" class="nav-link {% if request.endpoint == 'admin_map' %}active{% endif %}"><i class="fa-solid fa-map-location-dot"></i> Civic Map</a></li>
+                    <li><a href="{{ url_for('admin_departments') }}" class="nav-link {% if request.endpoint == 'admin_departments' %}active{% endif %}"><i class="fa-solid fa-building-columns"></i> Departments</a></li>
+                    <li><a href="{{ url_for('admin_analytics') }}" class="nav-link {% if request.endpoint == 'admin_analytics' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i> Analytics</a></li>
+                    <li><a href="{{ url_for('logout') }}" class="nav-link" style="color:var(--critical);"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></li>
+                {% elif session.get('user_id') %}
+                    <!-- Citizen Navigation -->
+                    <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i class="fa-solid fa-house"></i> Home</a></li>
+                    <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link {% if request.endpoint == 'report_issue' %}active{% endif %}"><i class="fa-solid fa-circle-plus"></i> Report Issue</a></li>
+                    <li><a href="{{ url_for('my_reports') }}" class="nav-link {% if request.endpoint == 'my_reports' %}active{% endif %}"><i class="fa-solid fa-folder-open"></i> My Reports</a></li>
+                    <li><a href="{{ url_for('civic_map') }}" class="nav-link {% if request.endpoint == 'civic_map' %}active{% endif %}"><i class="fa-solid fa-map-location-dot"></i> Civic Map</a></li>
+                    <li>
+                        <a href="{{ url_for('notifications_view') }}" class="nav-link {% if request.endpoint == 'notifications_view' %}active{% endif %}">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Notifications</span>
+                            {% if unread_notifications_count > 0 %}
+                                <span class="nav-badge">{{ unread_notifications_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li><a href="{{ url_for('profile') }}" class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}"><i class="fa-solid fa-user"></i> {{ session.get('name', 'Profile') }}</a></li>
+                    <li><a href="{{ url_for('logout') }}" class="nav-link" style="color:var(--critical);"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></li>
+                {% else %}
+                    <!-- Public / Guest Navigation -->
+                    <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i class="fa-solid fa-house"></i> Home</a></li>
+                    <li><a href="{{ url_for('civic_map') }}" class="nav-link {% if request.endpoint == 'civic_map' %}active{% endif %}"><i class="fa-solid fa-map-location-dot"></i> Civic Map</a></li>
+                    <li><a href="{{ url_for('login') }}" class="nav-link {% if request.endpoint == 'login' %}active{% endif %}"><i class="fa-solid fa-right-to-bracket"></i> Login</a></li>
+                    <li><a href="{{ url_for('register') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-user-plus"></i> Register</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main View Container -->
+    <main>
+        <!-- Flash Alert Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                {% if category == 'success' %}
+                                    <i class="fa-solid fa-circle-check"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fa-solid fa-bell"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-circle-info"></i>
+                                {% endif %}
+                                <span>{{ message }}</span>
+                            </div>
+                            <button class="alert-close" aria-label="Close">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Professional Smart City Footer -->
+    <footer>
+        <div class="footer-container">
+            <div>
+                <div class="brand" style="color:#ffffff; margin-bottom:0.75rem;">
+                    <div class="brand-icon" style="background:#2563eb;">
+                        <i class="fa-solid fa-city"></i>
+                    </div>
+                    <span>CivicFix AI</span>
+                </div>
+                <p style="color:#94a3b8; font-size:0.9rem; max-width:380px;">
+                    Next-generation civic problem reporting, simulated AI detection, and automated municipal department routing for smarter, safer, and cleaner communities.
+                </p>
+            </div>
+            <div>
+                <h4 style="color:#ffffff; margin-bottom:0.75rem; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.5px;">Quick Navigation</h4>
+                <ul style="list-style:none; display:flex; flex-direction:column; gap:0.4rem;">
+                    <li><a href="{{ url_for('index') }}" style="color:#94a3b8;">Home</a></li>
+                    <li><a href="{{ url_for('civic_map') }}" style="color:#94a3b8;">Civic Issue Map</a></li>
+                    <li><a href="{{ url_for('report_issue') }}" style="color:#94a3b8;">Report an Issue</a></li>
+                    <li><a href="{{ url_for('login') }}" style="color:#94a3b8;">Portal Sign In</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="color:#ffffff; margin-bottom:0.75rem; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.5px;">Innovation Architecture</h4>
+                <div style="font-size:0.85rem; color:#94a3b8; line-height:1.5;">
+                    <div><i class="fa-solid fa-microchip" style="color:#38bdf8; margin-right:4px;"></i> Simulated Local AI Pipeline</div>
+                    <div><i class="fa-solid fa-database" style="color:#34d399; margin-right:4px;"></i> SQLite Relational Schema</div>
+                    <div><i class="fa-solid fa-map" style="color:#fbbf24; margin-right:4px;"></i> Leaflet.js & OpenStreetMap</div>
+                    <div><i class="fa-solid fa-chart-line" style="color:#a78bfa; margin-right:4px;"></i> Chart.js Visualization</div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div>&copy; {{ current_year }} CivicFix AI. All rights reserved. Built as an Advanced Civic-Tech Innovation Project.</div>
+            <div style="display:flex; gap:1rem;">
+                <span style="color:#10b981;"><i class="fa-solid fa-circle fa-2xs"></i> System Operational</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Main Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

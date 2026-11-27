@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found (404) - CivicFix AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 4rem auto; text-align: center;">
+    <div class="card" style="padding: 3rem 1.5rem; box-shadow: var(--card-hover-shadow);">
+        <div style="font-size: 4rem; color: var(--primary); font-weight: 800; line-height: 1; margin-bottom: 1rem;">
+            404
+        </div>
+        <h1 style="font-size: 1.5rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.5rem;">
+            Page Not Found
+        </h1>
+        <p style="color: var(--neutral-500); font-size: 0.95rem; margin-bottom: 2rem;">
+            The civic resource or complaint page you are trying to reach does not exist or has been archived.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center;">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fa-solid fa-house"></i> Return Home
+            </a>
+            <a href="{{ url_for('civic_map') }}" class="btn btn-secondary">
+                <i class="fa-solid fa-map"></i> View Civic Map
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

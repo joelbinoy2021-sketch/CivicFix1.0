@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Complaint {{ complaint.complaint_id }} - CivicFix AI Administration{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+            <h1 class="page-title" style="font-family: monospace;">{{ complaint.complaint_id }}</h1>
+            <span class="badge badge-priority-{{ complaint.priority.lower() }}">PRIORITY: {{ complaint.priority }}</span>
+            <span class="badge badge-priority-{{ complaint.severity.lower() }}">SEVERITY: {{ complaint.severity }}</span>
+        </div>
+        <p class="page-subtitle">Administrative Incident Triage, Field Dispatch, and Status Modification</p>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('complaint_details', complaint_id=complaint.complaint_id) }}" class="btn btn-secondary">
+            <i class="fa-solid fa-eye"></i> View Public Page
+        </a>
+        <a href="{{ url_for('admin_complaints') }}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Complaints List
+        </a>
+    </div>
+</div>
+
+<div class="grid-2" style="align-items: flex-start; gap: 2rem;">
+    <!-- Left Column: Citizen Evidence, AI Telemetry & Location Pin -->
+    <div>
+        <!-- Evidence Image -->
+        <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.75rem;">
+                <i class="fa-solid fa-camera"></i> Field Evidence Photo
+            </h3>
+            {% if complaint.image %}
+                <img src="{{ url_for('static', filename='uploads/' + complaint.image) }}" alt="Evidence" style="width: 100%; max-height: 380px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--neutral-300);">
+            {% endif %}
+        </div>
+
+        <!-- AI Computer Vision Diagnostics -->
+        <div class="card ai-analysis-card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span class="ai-pill"><i class="fa-solid fa-microchip"></i> AI Vision Diagnostic</span>
+                <span class="badge badge-assigned">{{ complaint.ai_confidence or '93.5' }}% Confidence</span>
+            </div>
+            <div style="font-size: 1.15rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.25rem;">
+                {{ complaint.ai_prediction or complaint.category }}
+            </div>
+            <div class="confidence-bar-bg">
+                <div class="confidence-bar-fill" style="width: {{ complaint.ai_confidence or 93.5 }}%;"></div>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--neutral-600); margin-top: 0.5rem;">
+                Automatic routing suggested <strong>{{ complaint.department }}</strong> based on hazard classification.
+            </div>
+        </div>
+
+        <!-- Geospatial Pin Location Map -->
+        <div class="card">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.75rem;">
+                <i class="fa-solid fa-map-location-dot"></i> GPS Coordinates & Location
+            </h3>
+            <div id="adminDetailMap" class="map-mini" style="height: 220px; margin-bottom: 0.75rem;"></div>
+            <div style="font-size: 0.85rem; color: var(--neutral-600);">
+                <div><strong>Address:</strong> {{ complaint.address }}</div>
+                <div><strong>Telemetry:</strong> Lat: {{ complaint.latitude }}, Lng: {{ complaint.longitude }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Administrative Triage & Modification Form -->
+    <div>
+        <!-- Reporter Metadata -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.75rem;">
+                <i class="fa-solid fa-user-check"></i> Citizen Reporter Information
+            </h3>
+            <div style="font-size: 0.9rem; color: var(--neutral-700); display: flex; flex-direction: column; gap: 0.4rem;">
+                <div><strong>Name:</strong> {{ reporter.name if reporter else 'Anonymous Citizen' }}</div>
+                <div><strong>Email:</strong> {{ reporter.email if reporter else 'N/A' }}</div>
+                <div><strong>Phone:</strong> {{ reporter.phone or 'Not provided' }}</div>
+                <div><strong>Submitted:</strong> {{ complaint.created_at }}</div>
+            </div>
+        </div>
+
+        <!-- Issue Description -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-align-left"></i> Citizen Incident Description
+            </h3>
+            <div style="background: var(--neutral-50); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); padding: 0.85rem; font-size: 0.95rem; color: var(--neutral-800); line-height: 1.6;">
+                {{ complaint.description }}
+            </div>
+        </div>
+
+        <!-- Admin Action Form -->
+        <div class="card" style="border: 2px solid var(--primary-border); box-shadow: var(--card-hover-shadow);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--neutral-200); padding-bottom: 0.75rem;">
+                <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--primary-dark);">
+                    <i class="fa-solid fa-pen-to-square"></i> Department Triage & Status Control
+                </h3>
+            </div>
+
+            <form action="{{ url_for('admin_complaint_details', complaint_id=complaint.complaint_id) }}" method="POST">
+                
+                <!-- Status Select -->
+                <div class="form-group">
+                    <label class="form-label" for="status"><i class="fa-solid fa-signal"></i> Complaint Status *</label>
+                    <select id="status" name="status" class="form-control" style="font-weight: 700;" required>
+                        <option value="REPORTED" {% if complaint.status == 'REPORTED' %}selected{% endif %}>REPORTED - Initial submission received</option>
+                        <option value="ASSIGNED" {% if complaint.status == 'ASSIGNED' %}selected{% endif %}>ASSIGNED - Assigned to municipal division</option>
+                        <option value="IN PROGRESS" {% if complaint.status == 'IN PROGRESS' %}selected{% endif %}>IN PROGRESS - Field repair crew active</option>
+                        <option value="RESOLVED" {% if complaint.status == 'RESOLVED' %}selected{% endif %}>RESOLVED - Issue repaired and verified</option>
+                        <option value="REJECTED" {% if complaint.status == 'REJECTED' %}selected{% endif %}>REJECTED - Invalid / Duplicate report</option>
+                    </select>
+                </div>
+
+                <!-- Department Assignment -->
+                <div class="form-group">
+                    <label class="form-label" for="department"><i class="fa-solid fa-building-columns"></i> Responsible Department</label>
+                    <select id="department" name="department" class="form-control" required>
+                        {% for d in departments %}
+                            <option value="{{ d }}" {% if complaint.department == d %}selected{% endif %}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid-2" style="gap: 1rem;">
+                    <!-- Severity -->
+                    <div class="form-group">
+                        <label class="form-label" for="severity"><i class="fa-solid fa-gauge"></i> Severity</label>
+                        <select id="severity" name="severity" class="form-control">
+                            <option value="LOW" {% if complaint.severity == 'LOW' %}selected{% endif %}>LOW</option>
+                            <option value="MEDIUM" {% if complaint.severity == 'MEDIUM' %}selected{% endif %}>MEDIUM</option>
+                            <option value="HIGH" {% if complaint.severity == 'HIGH' %}selected{% endif %}>HIGH</option>
+                            <option value="CRITICAL" {% if complaint.severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+                        </select>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="form-group">
+                        <label class="form-label" for="priority"><i class="fa-solid fa-fire"></i> Priority</label>
+                        <select id="priority" name="priority" class="form-control">
+                            <option value="LOW" {% if complaint.priority == 'LOW' %}selected{% endif %}>LOW</option>
+                            <option value="MEDIUM" {% if complaint.priority == 'MEDIUM' %}selected{% endif %}>MEDIUM</option>
+                            <option value="HIGH" {% if complaint.priority == 'HIGH' %}selected{% endif %}>HIGH</option>
+                            <option value="CRITICAL" {% if complaint.priority == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Admin Resolution / Dispatch Notes -->
+                <div class="form-group">
+                    <label class="form-label" for="notes"><i class="fa-solid fa-comment-medical"></i> Official Dispatch / Resolution Notes</label>
+                    <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Enter instructions for field crew or details about work completed. These will be communicated to the citizen in their notification feed."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 1rem;">
+                    <i class="fa-solid fa-floppy-disk"></i> Update Complaint & Notify Citizen
+                </button>
+            </form>
+        </div>
+
+        <!-- Citizen Feedback if Resolved -->
+        {% if feedback %}
+            <div class="card" style="margin-top: 1.5rem; background: var(--resolved-bg); border-color: var(--resolved-border);">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #065f46; margin-bottom: 0.5rem;">
+                    <i class="fa-solid fa-star" style="color: #f59e0b;"></i> Citizen Post-Resolution Feedback
+                </h3>
+                <div style="font-size: 1.1rem; color: #f59e0b; margin-bottom: 0.35rem;">
+                    {% for i in range(feedback.rating) %}★{% endfor %}{% for i in range(5 - feedback.rating) %}☆{% endfor %}
+                    <span style="font-size: 0.85rem; color: var(--neutral-700); font-weight: 700;">({{ feedback.rating }}/5 Stars)</span>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--neutral-800);">{{ feedback.comment }}</p>
+                <div style="font-size: 0.75rem; color: var(--neutral-500); margin-top: 0.25rem;">Logged at {{ feedback.created_at }}</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const lat = {{ complaint.latitude or 40.7128 }};
+    const lng = {{ complaint.longitude or -74.0060 }};
+    
+    if (document.getElementById('adminDetailMap') && typeof L !== 'undefined') {
+        const map = L.map('adminDetailMap', { zoomControl: false }).setView([lat, lng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+        const marker = L.marker([lat, lng]).addTo(map);
+        marker.bindPopup("<strong>Incident Location</strong><br>{{ complaint.address }}").openPopup();
+    }
+});
+</script>
+{% endblock %}

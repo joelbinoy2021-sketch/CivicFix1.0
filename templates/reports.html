@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}My Reports - CivicFix AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-folder-open" style="color:var(--primary);"></i> My Civic Complaints</h1>
+        <p class="page-subtitle">Track real-time progress, municipal assignments, and resolution updates for your filed reports.</p>
+    </div>
+    <a href="{{ url_for('report_issue') }}" class="btn btn-primary">
+        <i class="fa-solid fa-camera"></i> Report New Issue
+    </a>
+</div>
+
+<!-- Search & Status Filter Bar -->
+<div class="card" style="margin-bottom: 2rem; padding: 1.25rem;">
+    <form action="{{ url_for('my_reports') }}" method="GET" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <!-- Status Tabs / Buttons -->
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{{ url_for('my_reports', q=search_query) }}" class="btn btn-sm {% if not current_filter %}btn-primary{% else %}btn-secondary{% endif %}">
+                All Reports
+            </a>
+            <a href="{{ url_for('my_reports', status='REPORTED', q=search_query) }}" class="btn btn-sm {% if current_filter == 'REPORTED' %}btn-primary{% else %}btn-secondary{% endif %}">
+                Reported
+            </a>
+            <a href="{{ url_for('my_reports', status='ASSIGNED', q=search_query) }}" class="btn btn-sm {% if current_filter == 'ASSIGNED' %}btn-primary{% else %}btn-secondary{% endif %}">
+                Assigned
+            </a>
+            <a href="{{ url_for('my_reports', status='IN PROGRESS', q=search_query) }}" class="btn btn-sm {% if current_filter == 'IN PROGRESS' %}btn-primary{% else %}btn-secondary{% endif %}">
+                In Progress
+            </a>
+            <a href="{{ url_for('my_reports', status='RESOLVED', q=search_query) }}" class="btn btn-sm {% if current_filter == 'RESOLVED' %}btn-primary{% else %}btn-secondary{% endif %}">
+                Resolved
+            </a>
+        </div>
+
+        <!-- Search Input -->
+        <div style="display: flex; gap: 0.5rem; flex: 1; max-width: 380px;">
+            <input type="text" name="q" class="form-control" placeholder="Search by ID, issue, address..." value="{{ search_query or '' }}">
+            <button type="submit" class="btn btn-secondary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            {% if search_query or current_filter %}
+                <a href="{{ url_for('my_reports') }}" class="btn btn-secondary" title="Clear filters">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Complaints Grid -->
+{% if complaints %}
+    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        {% for item in complaints %}
+            <div class="card card-hover" style="padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
+                <div style="display: flex; gap: 1.25rem; align-items: center;">
+                    {% if item.image %}
+                        <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.category }}" style="width: 85px; height: 85px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--neutral-200);">
+                    {% else %}
+                        <div style="width: 85px; height: 85px; border-radius: var(--radius-md); background: var(--neutral-100); display: flex; align-items: center; justify-content: center; color: var(--neutral-400); font-size: 1.8rem;">
+                            <i class="fa-solid fa-image"></i>
+                        </div>
+                    {% endif %}
+
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                            <span style="font-family: monospace; font-weight: 700; color: var(--neutral-900); font-size: 1.05rem;">{{ item.complaint_id }}</span>
+                            <span class="badge badge-priority-{{ item.priority.lower() }}">PRIORITY: {{ item.priority }}</span>
+                            <span class="badge badge-priority-{{ item.severity.lower() }}">SEVERITY: {{ item.severity }}</span>
+                        </div>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.25rem;">{{ item.category }}</h3>
+                        <p style="font-size: 0.9rem; color: var(--neutral-600); margin-bottom: 0.4rem; max-width: 600px;">{{ item.description }}</p>
+                        
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--neutral-500);">
+                            <span><i class="fa-solid fa-location-dot"></i> {{ item.address or 'Reported Coordinates' }}</span>
+                            <span><i class="fa-solid fa-building"></i> {{ item.department }}</span>
+                            <span><i class="fa-solid fa-calendar"></i> {{ item.created_at | date_only }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem;">
+                    {% if item.status == 'REPORTED' %}
+                        <span class="badge badge-reported"><i class="fa-solid fa-circle-dot"></i> REPORTED</span>
+                    {% elif item.status == 'ASSIGNED' %}
+                        <span class="badge badge-assigned"><i class="fa-solid fa-user-check"></i> ASSIGNED</span>
+                    {% elif item.status == 'IN PROGRESS' %}
+                        <span class="badge badge-in-progress"><i class="fa-solid fa-spinner fa-spin"></i> IN PROGRESS</span>
+                    {% elif item.status == 'RESOLVED' %}
+                        <span class="badge badge-resolved"><i class="fa-solid fa-circle-check"></i> RESOLVED</span>
+                    {% else %}
+                        <span class="badge badge-rejected">{{ item.status }}</span>
+                    {% endif %}
+
+                    <div style="display: flex; gap: 0.5rem;">
+                        {% if item.status == 'RESOLVED' %}
+                            <a href="{{ url_for('submit_feedback', complaint_id=item.complaint_id) }}" class="btn btn-success btn-sm">
+                                <i class="fa-solid fa-star"></i> Feedback
+                            </a>
+                        {% endif %}
+                        <a href="{{ url_for('complaint_details', complaint_id=item.complaint_id) }}" class="btn btn-primary btn-sm">
+                            View Details <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card" style="text-align: center; padding: 4rem 1.5rem;">
+        <div style="font-size: 3.5rem; color: var(--neutral-300); margin-bottom: 1rem;">
+            <i class="fa-solid fa-clipboard-question"></i>
+        </div>
+        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--neutral-800);">No complaints matched your filter</h3>
+        <p style="color: var(--neutral-500); font-size: 0.95rem; margin: 0.5rem auto 1.5rem; max-width: 450px;">
+            Try clearing your search terms or view all complaints filed.
+        </p>
+        <a href="{{ url_for('my_reports') }}" class="btn btn-secondary">
+            Reset All Filters
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

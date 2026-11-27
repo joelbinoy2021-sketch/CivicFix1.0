@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - CivicFix AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 460px; margin: 2rem auto;">
+    <div class="card" style="box-shadow: var(--card-hover-shadow);">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div class="brand-icon" style="margin: 0 auto 1rem; width: 48px; height: 48px; font-size: 1.4rem;">
+                <i class="fa-solid fa-city"></i>
+            </div>
+            <h1 style="font-size: 1.6rem; font-weight: 700; color: var(--secondary);">Welcome to CivicFix</h1>
+            <p style="color: var(--neutral-500); font-size: 0.9rem; margin-top: 0.25rem;">Sign in to access your civic dashboard</p>
+        </div>
+
+        <form action="{{ url_for('login', next=request.args.get('next')) }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" value="{{ email or '' }}" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+                    <label class="form-label" for="password" style="margin-bottom: 0;"><i class="fa-solid fa-lock"></i> Password</label>
+                </div>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 1.5rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </button>
+        </form>
+
+        <!-- Demo Accounts Quick Fill -->
+        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px dashed var(--neutral-300);">
+            <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--neutral-500); margin-bottom: 0.75rem; text-align: center;">
+                <i class="fa-solid fa-key"></i> Quick Demo Access
+            </div>
+            <div style="display: flex; gap: 0.75rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="flex: 1;" onclick="fillDemo('user@civicfix.com', 'User@123')">
+                    <i class="fa-solid fa-user"></i> Citizen Demo
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="flex: 1;" onclick="fillDemo('admin@civicfix.com', 'Admin@123')">
+                    <i class="fa-solid fa-shield-halved" style="color: var(--critical);"></i> Admin Demo
+                </button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--neutral-600);">
+            Don't have an account? <a href="{{ url_for('register') }}" style="font-weight: 600;">Register here</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillDemo(email, pass) {
+    document.getElementById('email').value = email;
+    document.getElementById('password').value = pass;
+}
+</script>
+{% endblock %}
